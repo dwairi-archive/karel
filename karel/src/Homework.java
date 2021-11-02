@@ -1,5 +1,7 @@
 import stanford.karel.SuperKarel;
 
+import java.awt.*;
+
 
 public class Homework extends SuperKarel {
 
@@ -24,72 +26,59 @@ public class Homework extends SuperKarel {
 
     private void fill() {
 
-        int[] rowDirections = {0, 1, 0, -1};
-        int[] columnDirections = {1, 0, -1, 0};
+        int[] rowDirections =    {0, 1, 0, -1,  1,  1, -1,-1};
+        int[] columnDirections = {1, 0,-1,  0,  1, -1, -1, 1};
 
-        if (pattern[getRowNumberInPattern(currentRow)][currentCol]) {
+        if (pattern[currentRow][currentCol]) {
             putBeeper();
-            pattern[getRowNumberInPattern(currentRow)][currentCol] = false;
+            pattern[currentRow][currentCol] = false;
         }
 
-        for (int i = 0; i < 4; i++) {
-            int newKarelPos = currentRow + rowDirections[i];
-            int newRowPos = getRowNumberInPattern(currentRow + rowDirections[i]);
-            int newColumnPos = currentCol + columnDirections[i];
+        int to = (rows % 2 != 0 && columns % 2 != 0) && (rows == columns) ? 8 : 4;
 
-//            if (pattern[getRowNumberInPattern(currentRow-1)][currentCol+1]) {
-//                changeDirection(0);
-//                move(dir);
-//                changeDirection(1);
-//                move(dir);
-//                fill();
-//            }
-//            if (pattern[getRowNumberInPattern(currentRow-1)][currentCol-1]) {
-//                changeDirection(2);
-//                move(dir);
-//                changeDirection(1);
-//                move(dir);
-//                fill();
-//            }
-//            if (pattern[getRowNumberInPattern(currentRow+1)][currentCol-1]) {
-//                changeDirection(3);
-//                move(dir);
-//                changeDirection(2);
-//                move(dir);
-//                fill();
-//            }
-//            if (pattern[getRowNumberInPattern(currentRow+1)][currentCol+1]) {
-//                changeDirection(3);
-//                move(dir);
-//                changeDirection(0);
-//                move(dir);
-//                fill();
-//            }
+        for (int i = 0; i < to; i++) {
+
+            int newRowPos = currentRow + rowDirections[i];
+            int newColumnPos = currentCol + columnDirections[i];
 
             if (pattern[newRowPos][newColumnPos]) {
                 changeDirection(i);
-                int direction = dir;
-                move(direction);
+                if (i >= 4) {
+                    moveDiagonally(i);
+                }
+                else {
+                    move(i);
+                }
+
                 fill();
 
                 if (1000 + foundBeepers - getBeepersInBag() == 2 * rows + 2 * columns - 4) {
                     return;
                 }
 
-                currentRow = newKarelPos;
+                currentRow = newRowPos;
                 currentCol = newColumnPos;
 
-                System.out.println("KAREL ROW: " + currentRow + " " + "KAREL COLUMN: " + currentCol);
-                changeDirection(direction + 2);
-                move(direction);
+                changeDirection(i + 2);
+                move(i);
             }
+
         }
+
     }
 
     private void goToNearestBeeperPlace() {
-        while (frontIsClear() && !pattern[getRowNumberInPattern(currentRow)][currentCol]) {
+        while (frontIsClear() && !pattern[currentRow][currentCol]) {
             move(dir);
         }
+    }
+
+    private void moveDiagonally(int x) {
+        x %= 4;
+        changeDirection(x);
+        move(x);
+        changeDirection(x+1);
+        move(x+1);
     }
 
     private void changeDirection(int toDir) {
@@ -135,8 +124,8 @@ public class Homework extends SuperKarel {
         final boolean isEvenRows = rows % 2 == 0;
         final boolean isEvenCols = columns % 2 == 0;
 
-        for (int i = 1; i <= rows; i++) {
-            for (int j = 1; j <= columns; j++) {
+        for (int i = rows; i >= 1; i--) {
+            for (int j = columns; j >= 1; j--) {
 
                 if (isEvenRows) {
                     if (i == ROWS_CENTER - 1 || i == ROWS_CENTER) {
@@ -174,11 +163,6 @@ public class Homework extends SuperKarel {
         }
         return pattern;
     }
-
-    private int getRowNumberInPattern(int karelRowNumber) {
-        return pattern.length - karelRowNumber - 1;
-    }
-
 
     private void exploreAndClean() {
         boolean columnsCalculated = false;
