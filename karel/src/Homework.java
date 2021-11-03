@@ -1,7 +1,5 @@
 import stanford.karel.SuperKarel;
 
-import java.awt.*;
-
 
 public class Homework extends SuperKarel {
 
@@ -14,10 +12,11 @@ public class Homework extends SuperKarel {
     private int foundBeepers = 0;
 
     public void run() {
-
         setBeepersInBag(1000);
         exploreAndClean();
         returnToOrigin();
+        System.out.println("ROW: " + currentRow + " " + "COLUMN: " + currentCol);
+
         pattern = drawPattern(rows, columns);
         goToNearestBeeperPlace();
         fill();
@@ -26,8 +25,8 @@ public class Homework extends SuperKarel {
 
     private void fill() {
 
-        int[] rowDirections =    {0, 1, 0, -1,  1,  1, -1,-1};
-        int[] columnDirections = {1, 0,-1,  0,  1, -1, -1, 1};
+        int[] rowDirections = {0, -1, 0, 1, -1, -1, 1, 1};
+        int[] columnDirections = {1, 0, -1, 0, 1, -1, -1, 1};
 
         if (pattern[currentRow][currentCol]) {
             putBeeper();
@@ -37,30 +36,23 @@ public class Homework extends SuperKarel {
         int to = (rows % 2 != 0 && columns % 2 != 0) && (rows == columns) ? 8 : 4;
 
         for (int i = 0; i < to; i++) {
-
+            boolean isDiagonal = false;
             int newRowPos = currentRow + rowDirections[i];
             int newColumnPos = currentCol + columnDirections[i];
 
             if (pattern[newRowPos][newColumnPos]) {
-                changeDirection(i);
                 if (i >= 4) {
-                    moveDiagonally(i);
-                }
-                else {
-                    move(i);
+                    isDiagonal = true;
                 }
 
+                changeDirection(i);
+                moveDiagonally(i, isDiagonal);
                 fill();
-
-                if (1000 + foundBeepers - getBeepersInBag() == 2 * rows + 2 * columns - 4) {
+                if (1000 - getBeepersInBag() == 2*rows + 2*columns - 9) {
                     return;
                 }
-
-                currentRow = newRowPos;
-                currentCol = newColumnPos;
-
                 changeDirection(i + 2);
-                move(i);
+                moveDiagonally(i + 2, isDiagonal);
             }
 
         }
@@ -73,12 +65,16 @@ public class Homework extends SuperKarel {
         }
     }
 
-    private void moveDiagonally(int x) {
-        x %= 4;
-        changeDirection(x);
-        move(x);
-        changeDirection(x+1);
-        move(x+1);
+    private void moveDiagonally(int x, boolean isDiagonal) {
+        if (isDiagonal) {
+            changeDirection(x);
+            move(dir);
+            changeDirection(x + 1);
+            move(dir);
+        } else {
+            changeDirection(x);
+            move(dir);
+        }
     }
 
     private void changeDirection(int toDir) {
@@ -105,13 +101,13 @@ public class Homework extends SuperKarel {
                 currentCol++;
                 break;
             case 1:
-                currentRow++;
+                currentRow--;
                 break;
             case 2:
                 currentCol--;
                 break;
             case 3:
-                currentRow--;
+                currentRow++;
                 break;
         }
         move();
@@ -124,8 +120,8 @@ public class Homework extends SuperKarel {
         final boolean isEvenRows = rows % 2 == 0;
         final boolean isEvenCols = columns % 2 == 0;
 
-        for (int i = rows; i >= 1; i--) {
-            for (int j = columns; j >= 1; j--) {
+        for (int i = 1; i <= rows; i++) {
+            for (int j = 1; j <= columns; j++) {
 
                 if (isEvenRows) {
                     if (i == ROWS_CENTER - 1 || i == ROWS_CENTER) {
@@ -171,13 +167,16 @@ public class Homework extends SuperKarel {
         changeDirection(0);
         while (true) {
             System.out.println("ROWS: " + rows + " " + "Columns: " + columns);
+            System.out.println("C ROWS: " + currentRow + " " + "c Col: " + currentCol);
             if (rowsCalculated && columnsCalculated) {
                 if (rows % 2 == 0) {
                     if (currentCol == 1 && currentRow == rows) {
+                        currentRow = 1;
                         break;
                     }
                 } else {
                     if (currentCol == columns && currentRow == rows) {
+                        currentRow = 1;
                         break;
                     }
                 }
@@ -194,14 +193,16 @@ public class Homework extends SuperKarel {
             }
             if (facingEast() && frontIsBlocked()) {
                 changeDirection(1);
-                move(dir);
+                move();
                 rows++;
+                currentRow++;
                 changeDirection(2);
                 continue;
             } else if (facingWest() && frontIsBlocked()) {
                 changeDirection(1);
-                move(dir);
+                move();
                 rows++;
+                currentRow++;
                 changeDirection(0);
                 continue;
             }
@@ -215,7 +216,7 @@ public class Homework extends SuperKarel {
 
 
     private void returnToOrigin() {
-        while (currentRow != 1) {
+        while (currentRow != rows) {
             changeDirection(3);
             move(dir);
         }
