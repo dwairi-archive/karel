@@ -1,5 +1,7 @@
 import stanford.karel.SuperKarel;
 
+import java.util.Arrays;
+
 
 public class Homework extends SuperKarel {
 
@@ -15,13 +17,25 @@ public class Homework extends SuperKarel {
     private int numberOfMovements = 4;
 
     public void run() {
+       // oneDimensionalPattern(9);
         exploreDimensions();
         numberOfMovements = (rows % 2 != 0 && columns % 2 != 0) && (rows == columns) ? 8 : 4;
-        cleanMap();
+        //cleanMap();
         setBeepersInBag(BEEPERS_IN_BAG);
-        pattern = drawPattern(rows, columns);
-        goToNearestBeeperPlace();
-        fill();
+        if (rows == 1) {
+            pattern = oneDimensionalPattern(columns);
+            fillSpecial(columns);
+        }
+        else if (columns == 1) {
+            pattern = oneDimensionalPattern(rows);
+            fillSpecial(rows);
+        }
+        else {
+            pattern = drawPattern();
+            goToNearestBeeperPlace();
+            fill();
+
+        }
         returnToOrigin();
     }
 
@@ -57,6 +71,16 @@ public class Homework extends SuperKarel {
                 changeDirection(i + 2);
                 moveDiagonally(i + 2, isDiagonal);
             }
+        }
+    }
+
+    private void fillSpecial(int x) {
+        changeDirection(dir+2);
+        for (int i = 1; i < x; i++) {
+            if (pattern[1][i]) {
+                putBeeper();
+            }
+            move(dir);
         }
     }
 
@@ -156,8 +180,33 @@ public class Homework extends SuperKarel {
         System.out.println("STEPS: " + ++steps);
     }
 
-    private boolean[][] drawPattern(int r, int c) {
-        boolean[][] pattern = new boolean[r + 2][c + 2];
+    private boolean[][] oneDimensionalPattern(int x) {
+        boolean[][] special = new boolean[3][x + 2];
+        boolean[] part = divideArray(new boolean[x], 0, x);
+        if (part.length >= 7) {
+            if (part.length % 2 == 0) {
+                divideArray(part, 0, x / 2 - 1);
+            } else {
+                divideArray(part, 0, x / 2);
+            }
+            divideArray(part, x / 2 + 1, x);
+        }
+        System.out.println(Arrays.toString(part));
+        for (int i = 1; i < part.length; i++) {
+            special[1][i] = part[i - 1];
+        }
+
+        for (int i = 0; i < special.length; i++) {
+            for (int j = 0; j < special[0].length; j++) {
+                System.out.print(special[i][j] + " ");
+            }
+            System.out.println();
+        }
+        return special;
+    }
+
+    private boolean[][] drawPattern() {
+        boolean[][] pattern = new boolean[rows + 2][columns + 2];
         final int ROWS_CENTER = pattern.length / 2;
         final int COLUMNS_CENTER = pattern[0].length / 2;
         for (int i = 1; i <= rows; i++) {
@@ -187,6 +236,17 @@ public class Homework extends SuperKarel {
             move(dir);
         }
         changeDirection(0);
+    }
+
+    private boolean[] divideArray(boolean[] a, int from, int to) {
+        int range = to - from;
+        if (range % 2 == 0) {
+            a[from + range / 2] = true;
+            a[from + range / 2 - 1] = true;
+        } else {
+            a[from + range / 2] = true;
+        }
+        return a;
     }
 
 }
