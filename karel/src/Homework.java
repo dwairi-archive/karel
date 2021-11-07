@@ -1,5 +1,7 @@
 import stanford.karel.SuperKarel;
 
+import java.util.Scanner;
+
 
 public class Homework extends SuperKarel {
 
@@ -15,12 +17,14 @@ public class Homework extends SuperKarel {
     private int numberOfMovements = 4;
 
     public void run() {
-
+        System.out.println("Clean Map ? [y, n]");
+        char mode = new Scanner(System.in).next().charAt(0);
         setBeepersInBag(BEEPERS_IN_BAG);
         exploreDimensions();
         numberOfMovements = (rows % 2 != 0 && columns % 2 != 0) && (rows == columns) ? 8 : 4;
-        divideMap(false); // pass true for Part 1 (clean the map)
+        divideMap(mode == 'y'); // pass true for Part 1 (clean the map)
         goToPoint(rows, 1);
+        changeDirection(0);
     }
 
     private void divideMap(boolean clean) {
@@ -37,13 +41,13 @@ public class Homework extends SuperKarel {
         }
     }
 
-    private boolean isFillCompleted() { // has bug
+    private boolean isFillCompleted() {
         int usedBeepers;
         if (rows % 2 != 0 && columns % 2 != 0 && rows == columns) usedBeepers = 4 * rows - 3;
         else if (rows % 2 != 0 && columns % 2 != 0) usedBeepers = rows + columns - 1;
         else if (rows % 2 == 0 && columns % 2 == 0) usedBeepers = 2 * rows + 2 * columns - 4;
-        else if (rows % 2 == 0) usedBeepers = 2 * rows + columns - 2;
-        else usedBeepers = 2 * columns + rows - 2;
+        else if (rows % 2 == 0) usedBeepers = 2 * columns + rows - 2;
+        else usedBeepers = 2 * rows + columns - 2;
         return (BEEPERS_IN_BAG == getBeepersInBag() + usedBeepers - foundBeepers);
     }
 
