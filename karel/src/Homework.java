@@ -1,7 +1,5 @@
 import stanford.karel.SuperKarel;
 
-import java.util.Arrays;
-
 
 public class Homework extends SuperKarel {
 
@@ -17,39 +15,39 @@ public class Homework extends SuperKarel {
     private int numberOfMovements = 4;
 
     public void run() {
-       // oneDimensionalPattern(9);
+
+        setBeepersInBag(BEEPERS_IN_BAG);
         exploreDimensions();
         numberOfMovements = (rows % 2 != 0 && columns % 2 != 0) && (rows == columns) ? 8 : 4;
-        //cleanMap();
-        setBeepersInBag(BEEPERS_IN_BAG);
-        if (rows == 1) {
-            pattern = oneDimensionalPattern(columns);
-            fillSpecial(columns);
-        }
-        else if (columns == 1) {
-            pattern = oneDimensionalPattern(rows);
-            fillSpecial(rows);
-        }
-        else {
-            pattern = drawPattern();
-            goToNearestBeeperPlace();
-            fill();
-
-        }
-        returnToOrigin();
+        divideMap(false); // pass true for Part 1 (clean the map)
+        goToPoint(rows, 1);
     }
 
-    private boolean shouldBacktrack() { // has bug
+    private void divideMap(boolean clean) {
+        boolean isSpecial = rows < 3 || columns < 3;
+        boolean isVertical = columns < 3;
+        pattern = isSpecial ? drawSpecialPattern(isVertical) : drawPattern();
+        if (clean) {
+            cleanAndFill();
+        } else if (isSpecial) {
+            fillSpecialMap();
+        } else {
+            goToBeeperPlace();
+            fill(true);
+        }
+    }
+
+    private boolean isFillCompleted() { // has bug
         int usedBeepers;
         if (rows % 2 != 0 && columns % 2 != 0 && rows == columns) usedBeepers = 4 * rows - 3;
         else if (rows % 2 != 0 && columns % 2 != 0) usedBeepers = rows + columns - 1;
         else if (rows % 2 == 0 && columns % 2 == 0) usedBeepers = 2 * rows + 2 * columns - 4;
         else if (rows % 2 == 0) usedBeepers = 2 * rows + columns - 2;
         else usedBeepers = 2 * columns + rows - 2;
-        return (BEEPERS_IN_BAG - getBeepersInBag() + foundBeepers != usedBeepers);
+        return (BEEPERS_IN_BAG == getBeepersInBag() + usedBeepers - foundBeepers);
     }
 
-    private void fill() {
+    private void fill(boolean backtrack) {
         int[] rowDirections = {0, -1, 0, 1, -1, -1, 1, 1};
         int[] columnDirections = {1, 0, -1, 0, 1, -1, -1, 1};
         if (pattern[currentRow][currentCol]) {
@@ -63,25 +61,34 @@ public class Homework extends SuperKarel {
                     isDiagonal = true;
                 }
                 changeDirection(i);
-                moveDiagonally(i, isDiagonal);
-                fill();
-                if (!shouldBacktrack()) {
+                superMove(i, isDiagonal);
+                fill(backtrack);
+                if (isFillCompleted()) {
                     return;
                 }
-                changeDirection(i + 2);
-                moveDiagonally(i + 2, isDiagonal);
+                if (backtrack) {
+                    changeDirection(i + 2);
+                    superMove(i + 2, isDiagonal);
+                }
             }
         }
     }
 
-    private void fillSpecial(int x) {
-        changeDirection(dir+2);
-        for (int i = 1; i < x; i++) {
-            if (pattern[1][i]) {
-                putBeeper();
+    private void fillSpecialMap() {
+        int returnDir = rows == 1 || rows == 2 ? 2 : 3;
+        do {
+            if (currentRow == rows && currentCol - 1 == 1 && returnDir == 3) {
+                changeDirectionAndMove(2);
             }
-            move(dir);
-        }
+            while (frontIsBlocked()) {
+                changeDirection(dir + 1);
+            }
+            fill(false);
+            changeDirection(returnDir);
+            if (frontIsClear()) {
+                move(dir);
+            }
+        } while (currentCol != 1 || currentRow != rows);
     }
 
     private void exploreDimensions() {
@@ -104,22 +111,27 @@ public class Homework extends SuperKarel {
         return moves;
     }
 
-    private void cleanMap() {
+    private void cleanAndFill() {
         if (rows == 1 && columns == 1)
             return;
         changeDirection(2);
+        int stopPoint = rows % 2 == 0 ? columns : 1;
         do {
             tryPickBeeper();
-            if (facingEast() && (currentCol + 1 == columns) || frontIsBlocked()) {
+            if (pattern[currentRow][currentCol]) {
+                putBeeper();
+            }
+            if (frontIsBlocked()) {
                 int temp = dir;
-                changeDirection(3);
-                move(dir);
+                changeDirectionAndMove(3);
                 changeDirection(temp + 2);
                 continue;
             }
             move(dir);
-        } while (currentRow != rows || currentCol != 1);
-        changeDirection(0);
+        } while (currentRow != rows || currentCol != stopPoint);
+        if (pattern[currentRow][currentCol]) {
+            putBeeper();
+        }
     }
 
     private void tryPickBeeper() {
@@ -129,10 +141,9 @@ public class Homework extends SuperKarel {
         }
     }
 
-    private void goToNearestBeeperPlace() {
-        while (frontIsBlocked()) {
+    private void goToBeeperPlace() {
+        while (frontIsBlocked())
             changeDirection(dir + 1);
-        }
         while (frontIsClear()) {
             if (pattern[currentRow][currentCol]) {
                 return;
@@ -141,33 +152,26 @@ public class Homework extends SuperKarel {
         }
     }
 
-    private void moveDiagonally(int x, boolean isDiagonal) {
+    private void superMove(int x, boolean isDiagonal) {
         if (isDiagonal) {
-            changeDirection(x);
-            move(dir);
-            changeDirection(x + 1);
-            move(dir);
+            changeDirectionAndMove(x);
+            changeDirectionAndMove(x + 1);
         } else {
-            changeDirection(x);
-            move(dir);
+            changeDirectionAndMove(x);
         }
+    }
+
+    private void changeDirectionAndMove(int direction) {
+        changeDirection(direction);
+        move(dir);
     }
 
     private void changeDirection(int toDir) {
         toDir = toDir % 4;
-
-        if (dir == toDir) {
-            return;
-        }
-
-        if ((dir + toDir) % 2 == 0) {
-            turnAround();
-        } else if (dir - toDir == 1 || dir - toDir == -3) {
-            turnRight();
-        } else {
-            turnLeft();
-        }
-
+        if (dir == toDir) return;
+        if ((dir + toDir) % 2 == 0) turnAround();
+        else if (dir - toDir == 1 || dir - toDir == -3) turnRight();
+        else turnLeft();
         dir = toDir;
     }
 
@@ -180,29 +184,40 @@ public class Homework extends SuperKarel {
         System.out.println("STEPS: " + ++steps);
     }
 
-    private boolean[][] oneDimensionalPattern(int x) {
-        boolean[][] special = new boolean[3][x + 2];
-        boolean[] part = divideArray(new boolean[x], 0, x);
+    private boolean[][] drawSpecialPattern(boolean isVertical) {
+        boolean[][] specialPattern = new boolean[rows + 2][columns + 2];
+
+        if (isVertical)
+            specialPattern = rotate(specialPattern);
+
+        int height = specialPattern.length - 2;
+        int length = specialPattern[0].length - 2;
+
+        boolean[] part = divideArray(new boolean[length], 0, length);
+
         if (part.length >= 7) {
             if (part.length % 2 == 0) {
-                divideArray(part, 0, x / 2 - 1);
+                divideArray(part, 0, length / 2 - 1);
             } else {
-                divideArray(part, 0, x / 2);
+                divideArray(part, 0, length / 2);
             }
-            divideArray(part, x / 2 + 1, x);
-        }
-        System.out.println(Arrays.toString(part));
-        for (int i = 1; i < part.length; i++) {
-            special[1][i] = part[i - 1];
+            divideArray(part, length / 2 + 1, length);
         }
 
-        for (int i = 0; i < special.length; i++) {
-            for (int j = 0; j < special[0].length; j++) {
-                System.out.print(special[i][j] + " ");
-            }
-            System.out.println();
+        for (int i = 1; i <= height; i++) {
+            if (part.length - 1 >= 0) System.arraycopy(part, 0, specialPattern[i], 1, part.length - 1);
         }
-        return special;
+        return isVertical ? rotate(specialPattern) : specialPattern;
+    }
+
+    private boolean[][] rotate(boolean[][] arr) {
+        boolean[][] temp = new boolean[arr[0].length][arr.length];
+        for (int i = 0; i < arr.length; i++) {
+            for (int j = 0; j < arr[0].length; j++) {
+                temp[j][i] = arr[i][j];
+            }
+        }
+        return temp;
     }
 
     private boolean[][] drawPattern() {
@@ -226,18 +241,6 @@ public class Homework extends SuperKarel {
         return pattern;
     }
 
-    private void returnToOrigin() {
-        while (currentRow != rows) {
-            changeDirection(3);
-            move(dir);
-        }
-        while (currentCol != 1) {
-            changeDirection(2);
-            move(dir);
-        }
-        changeDirection(0);
-    }
-
     private boolean[] divideArray(boolean[] a, int from, int to) {
         int range = to - from;
         if (range % 2 == 0) {
@@ -249,4 +252,10 @@ public class Homework extends SuperKarel {
         return a;
     }
 
+    private void goToPoint(int row, int col) {
+        while (currentRow != row)
+            changeDirectionAndMove(currentRow < row ? 3 : 1);
+        while (currentCol != col)
+            changeDirectionAndMove(currentCol < col ? 0 : 2);
+    }
 }
